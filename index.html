@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daftar Piket</title>
+<style>
+:root{--bg:#eef2fb;--kertas:#fff;--tinta:#1d2b64;--garis:#d3dbf1;--merah:#c8372d;--abu:#5d6785}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--kertas:#1a1f2e;--tinta:#d4dcff;--garis:#2b3450;--merah:#ff7a6e;--abu:#98a3c7}}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px;background:var(--bg);color:var(--tinta);font:16px/1.5 system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:24px;background:var(--kertas);border:1px solid var(--garis);border-radius:6px}
+h1{margin:0 0 16px;font:700 2rem/1.1 Georgia,serif}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:10px;font:inherit;color:inherit;background:transparent;border:1px solid var(--garis);border-radius:4px}
+button{padding:10px 14px;font:inherit;font-weight:600;color:var(--kertas);background:var(--tinta);border:0;border-radius:4px;cursor:pointer}
+:focus-visible{outline:2px solid var(--merah);outline-offset:2px}
+#anggota{display:flex;flex-wrap:wrap;gap:6px;padding:0;margin:14px 0;list-style:none}
+#anggota li{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:1px solid var(--garis);border-radius:99px}
+#anggota button{padding:0 6px;font-size:1.1rem;color:var(--abu);background:none}
+#acak{width:100%;margin-bottom:18px;background:var(--merah);color:#fff}
+#jadwal{border-left:2px solid var(--merah);padding-left:14px}
+#jadwal div{display:flex;gap:12px;min-height:44px;padding:8px 0;border-bottom:1px solid var(--garis)}
+#jadwal b{flex:0 0 72px;font-family:Georgia,serif}
+.kosong{margin:0;color:var(--abu)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Daftar Piket</h1>
+  <form id="f">
+    <input id="n" placeholder="Nama anggota" maxlength="30" autocomplete="off" required aria-label="Nama anggota">
+    <button>Tambah</button>
+  </form>
+  <ul id="anggota"></ul>
+  <button id="acak">Acak jadwal</button>
+  <div id="jadwal"></div>
+</main>
+<script>
+const H=['Senin','Selasa','Rabu','Kamis','Jumat'],$=s=>document.querySelector(s);
+const e=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let d={nama:[],jadwal:null};
+try{d=JSON.parse(localStorage.getItem('piket'))||d}catch(x){}
+
+function gambar(){
+  $('#anggota').innerHTML=d.nama.map((n,i)=>`<li>${e(n)}<button data-i="${i}" aria-label="Hapus ${e(n)}">×</button></li>`).join('')
+    ||'<li class="kosong" style="border:0">Belum ada nama. Tambahkan anggota di atas.</li>';
+  $('#jadwal').innerHTML=d.jadwal
+    ?H.map((h,i)=>`<div><b>${h}</b><span>${d.jadwal[i].map(e).join(', ')||'—'}</span></div>`).join('')
+    :'<p class="kosong">Belum ada jadwal. Tekan “Acak jadwal”.</p>';
+  try{localStorage.setItem('piket',JSON.stringify(d))}catch(x){}
+}
+
+$('#f').onsubmit=ev=>{
+  ev.preventDefault();
+  const n=$('#n').value.trim();
+  if(n&&!d.nama.some(m=>m.toLowerCase()===n.toLowerCase())){d.nama.push(n);d.jadwal=null}
+  $('#n').value='';gambar();
+};
+
+$('#anggota').onclick=ev=>{
+  const i=ev.target.dataset.i;
+  if(i!==undefined){d.nama.splice(i,1);d.jadwal=null;gambar()}
+};
+
+$('#acak').onclick=()=>{
+  if(!d.nama.length){$('#jadwal').innerHTML='<p class="kosong">Tambahkan minimal satu nama dulu.</p>';return}
+  const a=[...d.nama];
+  for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+  d.jadwal=H.map(()=>[]);
+  a.forEach((n,i)=>d.jadwal[i%H.length].push(n));
+  gambar();
+};
+
+gambar();
+</script>
+</body>
+</html>
